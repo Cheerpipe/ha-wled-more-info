@@ -12,7 +12,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.setup import async_setup_component
 import pytest
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.wled_more_info.const import DOMAIN
 
@@ -26,11 +26,6 @@ STATE = {
         {"id": 1, "col": [[0, 255, 0], [0, 0, 0], [0, 0, 0]], "fx": 0, "pal": 0},
     ],
 }
-
-
-@pytest.fixture(autouse=True)
-def auto_enable_custom_integrations(enable_custom_integrations: None) -> None:
-    """Load the integration from custom_components/."""
 
 
 def _device_answer(uri: str, method: str = "GET", data: Any = None, **kwargs: Any):

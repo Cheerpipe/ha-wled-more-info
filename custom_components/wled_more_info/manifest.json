@@ -1,6 +1,7 @@
 {
   "domain": "wled_more_info",
   "name": "WLED More-Info",
+  "categories": ["lighting.led_strips_controllers"],
   "codeowners": ["@Cheerpipe"],
   "config_flow": true,
   "dependencies": ["frontend", "http", "websocket_api", "wled"],
