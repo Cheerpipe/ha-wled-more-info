@@ -1,2 +1,5 @@
 pytest-homeassistant==2026.12.1
 wled==1.1.1
+# The version Home Assistant 2026.12 ships: pytest-homeassistant patches a
+# function that habluetooth 10 removed. Update both together.
+habluetooth==7.2.1
