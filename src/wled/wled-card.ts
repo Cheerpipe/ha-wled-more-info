@@ -19,7 +19,6 @@
  */
 import {
   mdiBrightness6,
-  mdiChevronRight,
   mdiCircleOffOutline,
   mdiCreation,
   mdiFileWordBox,
@@ -31,7 +30,7 @@ import { css, html, LitElement, nothing, type PropertyValues } from "lit";
 import { property, state } from "lit/decorators.js";
 import { classMap } from "lit/directives/class-map.js";
 import { styleMap } from "lit/directives/style-map.js";
-import { computeStateName } from "../ha/entity";
+import { computeStateName, formatPercent } from "../ha/entity";
 import { fireEvent } from "../ha/fire-event";
 import type {
   ChildView,
@@ -722,7 +721,7 @@ export class MoreInfoWledStateCard extends LitElement {
                 class=${classMap({ preview: true, empty: !gradient })}
                 style=${styleMap({ backgroundImage: gradient })}
               ></span>
-              <span class="name">${name}</span>
+              <span class="name" dir="auto">${name}</span>
             </button>
           `;
         })}
@@ -1030,13 +1029,13 @@ export class MoreInfoWledStateCard extends LitElement {
         <div class="icon"><ha-svg-icon .path=${icon}></ha-svg-icon></div>
         <div class="content">
           <p class="label">${label}</p>
-          <p class="value">${value ?? "—"}</p>
+          <p class="value" dir="auto">${value ?? "—"}</p>
         </div>
         <div class="tags">
           ${tags.map((path) => html`<ha-svg-icon .path=${path}></ha-svg-icon>`)}
         </div>
         <div class="icon">
-          <ha-svg-icon .path=${mdiChevronRight}></ha-svg-icon>
+          <ha-icon-next></ha-icon-next>
         </div>
       </button>
       ${
@@ -1137,9 +1136,9 @@ export class MoreInfoWledStateCard extends LitElement {
           return html`
             <div class="slider">
               <div class="slider-label">
-                <span>${label}</span>
+                <span dir="auto">${label}</span>
                 <span class="slider-value"
-                  >${Math.round(((slider.value ?? 0) / max) * 100)} %</span
+                  >${formatPercent(this.hass!, ((slider.value ?? 0) / max) * 100)}</span
                 >
               </div>
               <ha-control-slider
@@ -1190,7 +1189,7 @@ export class MoreInfoWledStateCard extends LitElement {
             aria-pressed=${on}
             @click=${() => this._setSegment({ [key]: !on })}
           >
-            <span class="label"
+            <span class="label" dir="auto"
               >${label ?? this._t(`wled.option.${key}` as TranslationKey)}</span
             >
           </ha-control-button>`;
@@ -1377,8 +1376,12 @@ export class MoreInfoWledStateCard extends LitElement {
         background: var(--disabled-color);
         opacity: 0.3;
       }
+      /*
+       * Names come from the device and follow their own direction ("Sparkle+"
+       * in Hebrew): as wide as their text, so they stay at the row's start.
+       */
       .palette-row .name {
-        flex: 1;
+        min-width: 0;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
@@ -1402,6 +1405,10 @@ export class MoreInfoWledStateCard extends LitElement {
       }
       .chip.effect .content {
         flex: 1;
+      }
+      .chip.effect .value {
+        width: auto;
+        max-width: 100%;
       }
       .chip.effect .tags {
         display: flex;

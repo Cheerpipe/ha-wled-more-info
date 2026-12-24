@@ -192,3 +192,13 @@ export const computeEntityNameList = (
 
 export const computeRTL = (hass: HomeAssistant): boolean =>
   Boolean(hass.translationMetadata?.translations?.[hass.language]?.isRTL);
+
+/** Languages with a space before the percent sign (`blank_before_percent.ts`). */
+const BLANK_BEFORE_PERCENT = ["cs", "de", "fi", "fr", "sk", "sv"];
+
+/** `50%`, or `50 %` in the languages Home Assistant writes it so. */
+export const formatPercent = (
+  hass: Pick<HomeAssistant, "language">,
+  value: number,
+): string =>
+  `${Math.round(value)}${BLANK_BEFORE_PERCENT.includes(hass.language) ? "\u00A0" : ""}%`;

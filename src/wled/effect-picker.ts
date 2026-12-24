@@ -223,7 +223,7 @@ export class MoreInfoWledEffectPicker extends LitElement {
               aria-selected=${selected}
               @click=${() => this._select(name)}
             >
-              <span class="name">${name}</span>
+              <span class="name" dir="auto">${name}</span>
               <span class="tags">
                 ${[
                   ...(meta?.categories ?? []).filter((c) => c !== "0d"),
@@ -363,11 +363,13 @@ export class MoreInfoWledEffectPicker extends LitElement {
       color: var(--primary-color);
       font-weight: var(--ha-font-weight-medium);
     }
+    /* As wide as its text: its direction can differ from the row's. */
     .name {
-      flex: 1;
+      min-width: 0;
     }
     .tags {
       display: flex;
+      margin-inline-start: auto;
       gap: var(--ha-space-1);
       color: var(--secondary-text-color);
     }

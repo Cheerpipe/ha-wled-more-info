@@ -43,6 +43,7 @@ export const WLED_CARD_LOADS = [
       "ha-more-info-control-select-container",
       "ha-control-button",
       "ha-control-button-group",
+      "ha-icon-next",
     ],
   ],
 ] as const;
