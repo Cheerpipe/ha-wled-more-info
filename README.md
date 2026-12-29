@@ -1,6 +1,6 @@
 # WLED More-Info
 
-[![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz/docs/faq/custom_repositories)
+[![Home Assistant 2026.12.2+](https://img.shields.io/badge/Home%20Assistant-2026.12.2%2B-41BDF5.svg)](https://www.home-assistant.io/blog/2026/12/11/critical-security-update-in-home-assistant-2026-12-2/)
 [![Validate](https://github.com/Cheerpipe/ha-wled-more-info/actions/workflows/validate.yml/badge.svg)](https://github.com/Cheerpipe/ha-wled-more-info/actions/workflows/validate.yml)
 [![Tests](https://github.com/Cheerpipe/ha-wled-more-info/actions/workflows/test.yml/badge.svg)](https://github.com/Cheerpipe/ha-wled-more-info/actions/workflows/test.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
@@ -28,7 +28,7 @@ at once.
 Home Assistant opened over https, in the companion app and away from home. The
 browser never calls the WLED device.
 
-Requires Home Assistant **2026.10** or newer and the
+Requires Home Assistant **2026.12.2** or newer and the
 [WLED integration](https://www.home-assistant.io/integrations/wled/).
 
 | Any WLED light's more-info                       | A group of WLED lights               |
@@ -43,10 +43,18 @@ Requires Home Assistant **2026.10** or newer and the
 
 ## Installation
 
-1. **HACS:** add this repository as a custom repository (type _Integration_),
-   install _WLED More-Info_ and restart Home Assistant.
-   **Manual:** copy `custom_components/wled_more_info` into your
+Home Assistant versions before 2026.12.2 are not supported because they have
+[critical security vulnerabilities](https://www.home-assistant.io/blog/2026/12/11/critical-security-update-in-home-assistant-2026-12-2/).
+
+1. **Marketplace (recommended):** go to **Settings → Marketplace**, select
+   **Add from link** and enter
+   `https://github.com/Cheerpipe/ha-wled-more-info`. If you haven't connected
+   GitHub yet, the Marketplace asks you to do it. Then open _WLED More-Info_ in
+   the list, select **Install** and restart Home Assistant if it asks you to.
+
+   **Manual (alternative):** copy `custom_components/wled_more_info` into your
    `config/custom_components/` folder and restart.
+
 2. **Settings → Devices & services → Add integration → WLED More-Info** and
    leave **Use the WLED card in every WLED light's more-info** on. It works
    with every device of the WLED integration.
