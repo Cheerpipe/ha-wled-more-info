@@ -2,18 +2,27 @@
 
 from __future__ import annotations
 
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, MagicMock
 
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, ServiceCall
+from homeassistant.helpers import device_registry as dr, entity_registry as er
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
 from pytest_homeassistant.typing import WebSocketGenerator
 
 from wled import WLEDConnectionError
 
-from .conftest import STATE
+from .conftest import HOST, STATE
 
 pytestmark = pytest.mark.usefixtures("integration")
+
+
+def _update_device(hass: HomeAssistant, **changes: str | None) -> None:
+    """Changes what the WLED integration publishes of the device."""
+    light = er.async_get(hass).async_get("light.wled")
+    assert light and light.device_id
+    dr.async_get(hass).async_update_device(light.device_id, **changes)
 
 
 async def test_catalog_is_read_once_per_firmware(
@@ -46,7 +55,7 @@ async def test_catalog_is_read_once_per_firmware(
     assert wled_client.request.await_count == calls
 
     # A firmware update reads it again.
-    wled_entry.runtime_data.data.info.version = "14.8.0"
+    _update_device(hass, sw_version="14.8.0")
     await client.send_json_auto_id(
         {"type": "wled_more_info/catalog", "entity_id": "light.wled"}
     )
@@ -71,11 +80,48 @@ async def test_state_is_shared_by_close_reads(
     assert wled_client.request.await_count == 1
 
 
+async def test_own_client_for_the_published_address(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    wled_entry: MockConfigEntry,
+    wled_class: MagicMock,
+) -> None:
+    """The host comes from the device registry, and follows its changes."""
+    client = await hass_ws_client(hass)
+    command = {"type": "wled_more_info/state", "entity_id": "light.wled"}
+    await client.send_json_auto_id(command)
+    assert (await client.receive_json())["success"]
+    wled_class.assert_called_with(HOST, session=async_get_clientsession(hass))
+
+    _update_device(hass, configuration_url="http://wled-desk.local")
+    await client.send_json_auto_id(command)
+    assert (await client.receive_json())["success"]
+    assert wled_class.call_args.args == ("wled-desk.local",)
+
+
+async def test_device_without_address(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    wled_entry: MockConfigEntry,
+    wled_class: MagicMock,
+) -> None:
+    """Without a published address there is nothing to ask."""
+    _update_device(hass, configuration_url=None)
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id(
+        {"type": "wled_more_info/state", "entity_id": "light.wled"}
+    )
+    msg = await client.receive_json()
+    assert msg["error"]["code"] == "not_found"
+    wled_class.assert_not_called()
+
+
 async def test_set_segment_writes_the_lights_own_segment(
     hass: HomeAssistant,
     hass_ws_client: WebSocketGenerator,
     wled_entry: MockConfigEntry,
     wled_client: AsyncMock,
+    update_entity: list[ServiceCall],
 ) -> None:
     """The segment comes from the entity, never from the browser."""
     client = await hass_ws_client(hass)
@@ -96,7 +142,9 @@ async def test_set_segment_writes_the_lights_own_segment(
             "v": True,
         },
     )
-    wled_entry.runtime_data.async_request_refresh.assert_awaited()
+    assert [call.data for call in update_entity] == [
+        {"entity_id": "light.wled_segment_1"}
+    ]
 
 
 @pytest.mark.parametrize(

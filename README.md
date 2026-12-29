@@ -175,10 +175,13 @@ websocket commands that the card uses:
 | `wled_more_info/state`       | The device's segments (secondary / tertiary colors, custom sliders, options). Reads that arrive together share one request.                                    |
 | `wled_more_info/set_segment` | Changes the light's own segment: colors, palette, effect, sliders and options only.                                                                            |
 
-They take the `entity_id` of a WLED light, never an address: requests go
-through the WLED integration's own connection to that device, so nothing else
-on your network can be reached. Reading needs permission to read the light,
-changing it permission to control it.
+They take the `entity_id` of a WLED light, never an address: requests go to the
+address the WLED integration publishes for that device, so nothing else on your
+network can be reached. Reading needs permission to read the light, changing it
+permission to control it.
+
+New effects missing after a WLED firmware update? Reload the device in the WLED
+integration, then reload the browser.
 
 ## Development
 

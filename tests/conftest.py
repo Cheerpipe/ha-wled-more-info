@@ -2,21 +2,21 @@
 
 from __future__ import annotations
 
-from collections.abc import AsyncGenerator
-from types import SimpleNamespace
+from collections.abc import AsyncGenerator, Generator
 from typing import Any
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 from homeassistant.config_entries import ConfigEntryState
-from homeassistant.core import HomeAssistant
-from homeassistant.helpers import entity_registry as er
+from homeassistant.core import HomeAssistant, ServiceCall
+from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.setup import async_setup_component
 import pytest
-from pytest_homeassistant.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry, async_mock_service
 
 from custom_components.wled_more_info.const import DOMAIN
 
 MAC = "48e729941908"
+HOST = "192.168.3.17"
 
 FXDATA = ["", "!,!;!,!;!;01"]
 STATE = {
@@ -47,26 +47,45 @@ def _device_answer(uri: str, method: str = "GET", data: Any = None, **kwargs: An
 
 @pytest.fixture
 def wled_client() -> AsyncMock:
-    """The WLED integration's client of the device."""
+    """The integration's own client of the device."""
     client = AsyncMock()
     client.request = AsyncMock(side_effect=_device_answer)
     return client
 
 
 @pytest.fixture
-def wled_entry(hass: HomeAssistant, wled_client: AsyncMock) -> MockConfigEntry:
-    """A loaded WLED device with a main light and two segment lights."""
+def wled_class(wled_client: AsyncMock) -> Generator[MagicMock]:
+    """The client library; tells which host is asked for."""
+    with patch(
+        "custom_components.wled_more_info.device.WLED", return_value=wled_client
+    ) as wled_class:
+        yield wled_class
+
+
+@pytest.fixture
+def update_entity(hass: HomeAssistant) -> list[ServiceCall]:
+    """Calls of the `homeassistant.update_entity` action."""
+    return async_mock_service(hass, "homeassistant", "update_entity")
+
+
+@pytest.fixture
+def wled_entry(hass: HomeAssistant, wled_class: MagicMock) -> MockConfigEntry:
+    """A loaded WLED device with a main light and two segment lights.
+
+    It has no `runtime_data`: that belongs to the WLED integration.
+    """
     entry = MockConfigEntry(
         domain="wled",
         unique_id=MAC,
-        data={"host": "192.168.3.17"},
+        data={"host": HOST},
         state=ConfigEntryState.LOADED,
     )
     entry.add_to_hass(hass)
-    entry.runtime_data = SimpleNamespace(
-        wled=wled_client,
-        data=SimpleNamespace(info=SimpleNamespace(version="14.7.3", build="2505")),
-        async_request_refresh=AsyncMock(),
+    device = dr.async_get(hass).async_get_or_create(
+        config_entry_id=entry.entry_id,
+        identifiers={("wled", MAC)},
+        configuration_url=f"http://{HOST}",
+        sw_version="14.7.3",
     )
     registry = er.async_get(hass)
     for unique_id, object_id in (
@@ -80,6 +99,7 @@ def wled_entry(hass: HomeAssistant, wled_client: AsyncMock) -> MockConfigEntry:
             unique_id,
             suggested_object_id=object_id,
             config_entry=entry,
+            device_id=device.id,
         )
     return entry
 
